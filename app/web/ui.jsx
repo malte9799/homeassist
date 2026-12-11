@@ -257,6 +257,9 @@ export function Slider({ value, min = 0, max = 100, step = 1, onInput, onChange,
 
 // --- Bottom Sheet ---
 
+/** Ab dieser Breite erscheinen Sheets als Modal in der Mitte (wie in styles.css). */
+const MODAL = window.matchMedia('(min-width: 700px)');
+
 export function Sheet({ open, onClose, title, children, actions, tall }) {
   const ref = useRef();
   const [dy, setDy] = useState(0);
@@ -274,8 +277,10 @@ export function Sheet({ open, onClose, title, children, actions, tall }) {
   if (!open) return null;
 
   // Nach unten wischen schließt – nur am Griff/Kopf, damit der Inhalt scrollen kann.
+  // Am Computer ist es ein Modal: dort wird nicht gewischt.
   const handlers = {
     onPointerDown: (e) => {
+      if (MODAL.matches) return;
       drag.current = e.clientY;
       e.currentTarget.setPointerCapture(e.pointerId);
     },
