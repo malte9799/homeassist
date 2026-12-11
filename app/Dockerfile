@@ -6,6 +6,8 @@ RUN pnpm install --frozen-lockfile
 COPY vite.config.js ./
 COPY web ./web
 COPY public ./public
+# Die Oberfläche bindet für die Online-Demo den Server-Kern ein (server/core.js).
+COPY server ./server
 RUN pnpm build
 
 FROM node:22-alpine
