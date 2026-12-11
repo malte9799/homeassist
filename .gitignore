@@ -1,0 +1,7 @@
+.env
+zigbee2mqtt/*
+!zigbee2mqtt/configuration.example.yaml
+app/node_modules
+app/data
+app/dist
+.DS_Store

@@ -1,0 +1,41 @@
+name: homeassist
+
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    restart: unless-stopped
+    # Bewusst ohne "ports": nur die anderen Container sprechen mit dem Broker.
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+
+  zigbee2mqtt:
+    image: ghcr.io/koenkk/zigbee2mqtt:2.14.4
+    restart: unless-stopped
+    depends_on: [mosquitto]
+    ports: ["8080:8080"]
+    # Gleicher Pfad innen wie außen: im unprivilegierten LXC scheitert ein Umbenennen.
+    devices:
+      - ${ZIGBEE_DEVICE:?ZIGBEE_DEVICE in .env setzen}:${ZIGBEE_DEVICE}
+    environment:
+      TZ: ${TZ:-Europe/Berlin}
+      ZIGBEE2MQTT_CONFIG_SERIAL_PORT: ${ZIGBEE_DEVICE}
+      ZIGBEE2MQTT_CONFIG_FRONTEND_AUTH_TOKEN: ${Z2M_PASSWORD:?Z2M_PASSWORD in .env setzen}
+    volumes:
+      - ./zigbee2mqtt:/app/data
+
+  app:
+    build: ./app
+    restart: unless-stopped
+    depends_on: [mosquitto]
+    ports: ["80:3000"]
+    environment:
+      TZ: ${TZ:-Europe/Berlin}
+      MQTT_URL: mqtt://mosquitto
+      DATA_DIR: /data
+      APP_PASSWORD: ${APP_PASSWORD:-}
+      TRUST_PROXY: ${TRUST_PROXY:-0}
+    volumes:
+      - app-data:/data
+
+volumes:
+  app-data:

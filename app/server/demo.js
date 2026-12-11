@@ -1,0 +1,99 @@
+// Vorführ-Adapter mit erfundenen Geräten: für Entwicklung und Tests ohne Zigbee.
+import { EventEmitter } from 'node:events';
+import { deviceKind, flattenExposes } from './exposes.js';
+
+const bin = (property, label, access = 1, on = true, off = false) => ({ type: 'binary', property, name: property, label, access, value_on: on, value_off: off });
+const num = (property, label, unit, extra = {}) => ({ type: 'numeric', property, name: property, label, access: 1, unit, ...extra });
+const light = (color) => ({
+  type: 'light',
+  features: [
+    bin('state', 'State', 7, 'ON', 'OFF'),
+    { type: 'numeric', property: 'brightness', name: 'brightness', label: 'Brightness', access: 7, value_min: 0, value_max: 254 },
+    { type: 'numeric', property: 'color_temp', name: 'color_temp', label: 'Color temp', access: 7, unit: 'mired', value_min: 153, value_max: 370 },
+    ...(color ? [{ type: 'composite', property: 'color', name: 'color_xy', label: 'Color (X/Y)', access: 7, features: [] }] : []),
+  ],
+});
+const battery = num('battery', 'Battery', '%', { category: 'diagnostic' });
+const linkquality = num('linkquality', 'Linkquality', 'lqi', { category: 'diagnostic' });
+
+const DEFS = [
+  ['0xdemo01', 'Schlafzimmer Decke', 'EGLO-ZMB-TW', 'AwoX', [light(false), linkquality], { state: 'OFF', brightness: 120, color_temp: 300 }],
+  ['0xdemo02', 'Wohnzimmer Stehlampe', 'LED1624G9', 'IKEA', [light(true), linkquality], { state: 'ON', brightness: 200, color_temp: 250, color: { x: 0.5, y: 0.4 } }],
+  ['0xdemo03', 'Kaffeemaschine', 'E1603', 'IKEA', [{ type: 'switch', features: [bin('state', 'State', 7, 'ON', 'OFF')] }, num('power', 'Power', 'W')], { state: 'OFF', power: 0 }],
+  ['0xdemo04', 'Haustür', 'MCCGQ11LM', 'Aqara', [bin('contact', 'Contact'), battery, linkquality], { contact: true, battery: 87 }],
+  ['0xdemo05', 'Flur Bewegung', 'RTCGQ11LM', 'Aqara', [bin('occupancy', 'Occupancy'), num('illuminance', 'Illuminance', 'lx'), battery], { occupancy: false, illuminance: 40, battery: 64 }],
+  ['0xdemo06', 'Bad Klima', 'WSDCGQ11LM', 'Aqara', [num('temperature', 'Temperature', '°C'), num('humidity', 'Humidity', '%'), battery], { temperature: 21.4, humidity: 58, battery: 91 }],
+  ['0xdemo07', 'Heizung Wohnzimmer', 'TRVZB', 'SONOFF', [{
+    type: 'climate',
+    features: [
+      { type: 'numeric', property: 'occupied_heating_setpoint', name: 'occupied_heating_setpoint', label: 'Occupied heating setpoint', access: 7, unit: '°C', value_min: 4, value_max: 35, value_step: 0.5 },
+      num('local_temperature', 'Local temperature', '°C'),
+      { type: 'enum', property: 'system_mode', name: 'system_mode', label: 'System mode', access: 7, values: ['off', 'auto', 'heat'] },
+      { type: 'enum', property: 'running_state', name: 'running_state', label: 'Running state', access: 5, values: ['idle', 'heat'] },
+    ],
+  }, bin('child_lock', 'Child lock', 7, 'LOCK', 'UNLOCK'), battery], { occupied_heating_setpoint: 20, local_temperature: 19.2, system_mode: 'heat', running_state: 'heat', child_lock: 'UNLOCK', battery: 78 }],
+  ['0xdemo08', 'Rollladen Küche', 'TS130F', 'Tuya', [{
+    type: 'cover',
+    features: [
+      { type: 'enum', property: 'state', name: 'state', label: 'State', access: 3, values: ['OPEN', 'CLOSE', 'STOP'] },
+      { type: 'numeric', property: 'position', name: 'position', label: 'Position', access: 7, unit: '%', value_min: 0, value_max: 100 },
+    ],
+  }], { position: 100 }],
+];
+
+export function createDemoAdapter() {
+  const events = new EventEmitter();
+  const bridge = { online: true, connected: true, permitJoinUntil: null, version: 'demo' };
+  const byId = new Map(DEFS.map(([ieee, name, model, vendor, exposes, state]) => {
+    const features = flattenExposes(exposes);
+    return [`demo:${ieee}`, { id: `demo:${ieee}`, name, model, vendor, description: '', kind: deviceKind(features), features, power: null, interviewing: false, state, available: true, lastSeen: Date.now() }];
+  }));
+
+  function update(id, patch) {
+    const device = byId.get(id);
+    const previous = device.state;
+    device.state = { ...previous, ...patch };
+    device.lastSeen = Date.now();
+    events.emit('device', device, previous);
+  }
+
+  // Ein bisschen Leben in die Sensoren bringen.
+  const timer = setInterval(() => {
+    const bath = byId.get('demo:0xdemo06');
+    update(bath.id, { temperature: Math.round((bath.state.temperature + (Math.random() - 0.5) * 0.4) * 10) / 10 });
+    if (Math.random() < 0.15) update('demo:0xdemo05', { occupancy: !byId.get('demo:0xdemo05').state.occupancy });
+  }, 15_000);
+  timer.unref();
+
+  return {
+    events,
+    bridge,
+    devices: () => [...byId.values()],
+    get: (id) => byId.get(id),
+    set(id, payload) {
+      if (!byId.has(id)) throw new Error('Unbekanntes Gerät');
+      const { transition: _t, ...patch } = payload;
+      if (patch.state === null) delete patch.state;
+      if (patch.state === 'TOGGLE') patch.state = byId.get(id).state.state === 'ON' ? 'OFF' : 'ON';
+      if (patch.color?.hex) patch.color = { hex: patch.color.hex };
+      if (id === 'demo:0xdemo03' && patch.state) patch.power = patch.state === 'ON' ? 1200 : 0;
+      if (id === 'demo:0xdemo08' && patch.state) patch.position = patch.state === 'OPEN' ? 100 : patch.state === 'CLOSE' ? 0 : byId.get(id).state.position;
+      setTimeout(() => update(id, patch), 80);
+    },
+    /** Nur im Demo: Sensorwerte von Hand setzen, um Automationen zu testen. */
+    simulate: update,
+    permitJoin(seconds) {
+      bridge.permitJoinUntil = seconds ? Date.now() + seconds * 1000 : null;
+      events.emit('bridge', bridge);
+    },
+    rename(id, name) {
+      byId.get(id).name = name;
+      events.emit('devices');
+    },
+    remove(id) {
+      byId.delete(id);
+      events.emit('devices');
+    },
+    close: () => clearInterval(timer),
+  };
+}
