@@ -46,6 +46,10 @@ Am Computer mit Seitenleiste:
 
 <img src="docs/screenshots/09-desktop.png" alt="Startseite am Computer">
 
+Gerätedetails öffnen sich am Computer als Fenster in der Mitte:
+
+<img src="docs/screenshots/10-desktop-lampe.png" alt="Lampe als Fenster am Computer">
+
 </details>
 
 ## Aufbau
