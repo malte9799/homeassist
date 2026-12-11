@@ -476,3 +476,9 @@ button.row:active { background: var(--surface-2); }
 @media (min-width: 900px) { .demo-banner { margin-top: -20px; top: 12px; } }
 .demo-banner > svg { flex: none; color: var(--accent); }
 .demo-banner a { color: var(--accent); font-weight: 600; white-space: nowrap; }
+
+/* Speicherstatus im Automations-Editor (statt „Sichern“-Knopf) */
+.save-state { display: inline-flex; align-items: center; gap: 5px; font-size: 0.85rem; color: var(--muted); white-space: nowrap; }
+.save-state.saved svg { color: var(--green); }
+.save-state.error { color: var(--alert); }
+.save-state.incomplete { color: var(--accent); }

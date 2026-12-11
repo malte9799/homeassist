@@ -1,11 +1,11 @@
 // Automationen: Übersicht, Vorlagen und Editor (Wenn -> Nur wenn -> Dann).
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { deviceIcon } from './devices.jsx';
 import { Icon } from './icons.jsx';
 import {
   DAY_SHORT, describeAction, describeCondition, describeTrigger, enumLabel, feature, featureLabel, formatValue, GROUP_LABEL, groupDevices, KIND, MODE, miredToKelvin, sampleDevice, toggleFeature,
 } from './labels.js';
-import { act, toast, useStore } from './store.js';
+import { act, api, toast, useStore } from './store.js';
 import { DaysPicker, Empty, Field, List, navigate, Page, Row, Section, Segmented, Sheet, Slider, Stepper, Toggle, useConfirm } from './ui.jsx';
 
 // --- Nächster Start (nur Uhrzeit-Auslöser, Sonne nur als Text) ---
@@ -227,6 +227,79 @@ function TemplateSheet({ onClose }) {
 
 // --- Editor ---
 
+/**
+ * Speichert jede Änderung im Editor selbst (kein „Sichern“-Knopf).
+ * Bestehende Automationen: kurz nach der letzten Änderung (Tippen im Namen wird gebündelt).
+ * Neue: werden angelegt, sobald es mindestens einen Auslöser und eine Aktion gibt.
+ * @returns {'new'|'incomplete'|'pending'|'saving'|'saved'|'error'}
+ */
+function useAutoSave(id, existing, draft, automations) {
+  const [state, setState] = useState(existing ? 'saved' : 'new');
+  const lastSaved = useRef(existing ? JSON.stringify(existing) : null);
+  const latest = useRef(draft);
+  latest.current = draft;
+  const createdId = useRef(null);
+  const timer = useRef(null);
+  const chain = useRef(Promise.resolve());
+
+  function persist() {
+    clearTimeout(timer.current);
+    timer.current = null;
+    const d = latest.current;
+    if (!d.triggers.length || !d.actions.length) return setState('incomplete');
+    const text = JSON.stringify(d);
+    if (text === lastSaved.current) return setState('saved');
+    setState('saving');
+    // Nacheinander senden, damit eine ältere Fassung nie eine neuere überschreibt.
+    chain.current = chain.current.then(async () => {
+      const body = { ...d, name: d.name.trim() || 'Automation' };
+      try {
+        const target = existing?.id ?? createdId.current;
+        if (target) await api('PUT', `/automations/${target}`, body);
+        else createdId.current = (await api('POST', '/automations', body)).id;
+        lastSaved.current = text;
+        setState(JSON.stringify(latest.current) === text ? 'saved' : 'pending');
+      } catch (error) {
+        setState('error');
+        toast(error.message, 'error');
+      }
+    });
+  }
+
+  useEffect(() => {
+    if (JSON.stringify(draft) === lastSaved.current) return;
+    setState('pending');
+    clearTimeout(timer.current);
+    timer.current = setTimeout(persist, 600);
+  }, [draft]);
+  // Beim Verlassen nichts verlieren.
+  useEffect(() => () => timer.current && persist(), []);
+  // Neu angelegt: auf die richtige Adresse wechseln, sobald der Server die Automation kennt.
+  useEffect(() => {
+    if (id === 'neu' && createdId.current && automations.some((a) => a.id === createdId.current)) {
+      navigate(`/automationen/${createdId.current}`, { replace: true });
+    }
+  }, [automations, state]);
+  return state;
+}
+
+const SAVE_TEXT = {
+  incomplete: 'Auslöser und Aktion fehlen',
+  pending: 'Speichert …',
+  saving: 'Speichert …',
+  saved: 'Gespeichert',
+  error: 'Nicht gespeichert',
+};
+function SaveState({ state }) {
+  if (!SAVE_TEXT[state]) return null;
+  return (
+    <span class={`save-state ${state}`} role="status">
+      {state === 'saved' && <Icon name="check" size={15} />}
+      {SAVE_TEXT[state]}
+    </span>
+  );
+}
+
 export function AutomationEditor({ id }) {
   const automations = useStore((s) => s.config.automations);
   const devices = useStore((s) => s.devices);
@@ -244,7 +317,7 @@ export function AutomationEditor({ id }) {
   const [editing, setEditing] = useState(null);
   const [picking, setPicking] = useState(null);
   const [confirm, dialog] = useConfirm();
-  const [saving, setSaving] = useState(false);
+  const save = useAutoSave(id, existing, draft, automations);
   useTicker(Boolean(run));
   // Fortschritt nur zeigen, solange die gespeicherte Version läuft (nicht bei ungesicherten Änderungen).
   const liveRun = run && existing && JSON.stringify(existing.actions) === JSON.stringify(draft.actions) ? run : null;
@@ -266,18 +339,6 @@ export function AutomationEditor({ id }) {
     return arr;
   });
 
-  async function save() {
-    setSaving(true);
-    try {
-      const body = { ...draft, name: draft.name.trim() || 'Automation' };
-      if (existing) await act('PUT', `/automations/${id}`, body);
-      else await act('POST', '/automations', body);
-      toast('Gespeichert');
-      navigate('/automationen', { replace: true });
-    } finally {
-      setSaving(false);
-    }
-  }
   async function remove() {
     if (!(await confirm(`„${existing.name}“ löschen?`))) return;
     await act('DELETE', `/automations/${id}`);
@@ -319,7 +380,7 @@ export function AutomationEditor({ id }) {
     <Page
       title={existing ? 'Bearbeiten' : 'Neue Automation'}
       back="/automationen"
-      actions={<button class="btn primary small" onClick={save} disabled={saving || !draft.triggers.length || !draft.actions.length}>Sichern</button>}
+      actions={<SaveState state={save} />}
     >
       <input class="input title-input" value={draft.name} maxLength={80} placeholder="Name, z. B. Wecker" onInput={(e) => set({ name: e.currentTarget.value })} />
       {existing && (
