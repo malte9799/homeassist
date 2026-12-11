@@ -4,6 +4,12 @@ Eine schlanke Smart-Home-Oberfläche für Zigbee-Geräte über [Zigbee2MQTT](htt
 Geräte, Räume, Szenen und Automationen (Wenn → Nur wenn → Dann), als installierbare Web-App (PWA)
 fürs Handy. Läuft komplett lokal mit Docker, ohne Cloud und ohne Konto.
 
+<p align="center">
+  <img src="docs/screenshots/01-zuhause.png" width="250" alt="Startseite mit Modus, Szenen und Favoriten">
+  <img src="docs/screenshots/03-lampe.png" width="250" alt="Lampe mit Helligkeit, Lichtfarbe und Farbe">
+  <img src="docs/screenshots/05-automationen.png" width="250" alt="Automationen mit laufendem Lichtwecker">
+</p>
+
 ## Funktionen
 
 - **Geräte**: alle gekoppelten Zigbee-Geräte, nach Raum oder Art. Bedienelemente entstehen automatisch
@@ -18,6 +24,20 @@ fürs Handy. Läuft komplett lokal mit Docker, ohne Cloud und ohne Konto.
     Szene, warten, Modus setzen
   - Laufende Abläufe zeigen ihren Fortschritt; wer ein Gerät von Hand bedient, stoppt sie.
 - **Aktivität**: Protokoll, was wann geschaltet hat.
+
+## Screenshots
+
+*Mit erfundenen Demo-Geräten (`pnpm demo`).*
+
+| Geräte nach Raum | Thermostat | Szenen |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/02-geraete.png" width="250" alt="Geräteliste nach Raum"> | <img src="docs/screenshots/04-heizung.png" width="250" alt="Thermostat mit Soll- und Ist-Temperatur"> | <img src="docs/screenshots/08-szenen.png" width="250" alt="Szenen"> |
+| **Lichtwecker läuft** | **Fenster offen → Heizung aus** | |
+| <img src="docs/screenshots/06-lichtwecker.png" width="250" alt="Lichtwecker mit Fortschritt im aktiven Schritt"> | <img src="docs/screenshots/07-fenster-heizung.png" width="250" alt="Automation: Heizung aus bei offenem Fenster"> | |
+
+Am Computer mit Seitenleiste:
+
+<img src="docs/screenshots/09-desktop.png" alt="Startseite am Computer">
 
 ## Aufbau
 

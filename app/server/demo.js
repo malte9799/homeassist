@@ -41,6 +41,49 @@ const DEFS = [
   }], { position: 100 }],
 ];
 
+const trv = (setpoint, local, mode = 'heat') => [[{
+  type: 'climate',
+  features: [
+    { type: 'numeric', property: 'occupied_heating_setpoint', name: 'occupied_heating_setpoint', label: 'Occupied heating setpoint', access: 7, unit: '°C', value_min: 4, value_max: 35, value_step: 0.5 },
+    num('local_temperature', 'Local temperature', '°C'),
+    { type: 'enum', property: 'system_mode', name: 'system_mode', label: 'System mode', access: 7, values: ['off', 'auto', 'heat'] },
+    { type: 'enum', property: 'running_state', name: 'running_state', label: 'Running state', access: 5, values: ['idle', 'heat'] },
+  ],
+}, battery], { occupied_heating_setpoint: setpoint, local_temperature: local, system_mode: mode, running_state: local < setpoint ? 'heat' : 'idle', battery: 70 }];
+const plug = (state, power) => [[{ type: 'switch', features: [bin('state', 'State', 7, 'ON', 'OFF')] }, num('power', 'Power', 'W'), linkquality], { state, power }];
+const contact = (closed, bat) => [[bin('contact', 'Contact'), battery, linkquality], { contact: closed, battery: bat }];
+
+// Weitere Vorführgeräte, damit Räume und Übersichten nach einem echten Zuhause aussehen.
+DEFS.push(
+  ['0xdemo09', 'Küche Decke', 'LED2003G10', 'IKEA', [light(false), linkquality], { state: 'ON', brightness: 230, color_temp: 220 }],
+  ['0xdemo10', 'Esstisch', 'LED1923R5', 'IKEA', [light(false), linkquality], { state: 'ON', brightness: 150, color_temp: 340 }],
+  ['0xdemo11', 'LED-Streifen TV', '9290022166', 'Philips', [light(true), linkquality], { state: 'ON', brightness: 90, color_temp: 300, color: { x: 0.17, y: 0.1 } }],
+  ['0xdemo12', 'Nachttisch', 'LED1836G9', 'IKEA', [light(false), linkquality], { state: 'OFF', brightness: 60, color_temp: 370 }],
+  ['0xdemo13', 'Bad Spiegel', 'LED1925G6', 'IKEA', [light(false), linkquality], { state: 'OFF', brightness: 254, color_temp: 200 }],
+  ['0xdemo14', 'Flur Decke', 'LED2101G4', 'IKEA', [light(false), linkquality], { state: 'OFF', brightness: 100, color_temp: 300 }],
+  ['0xdemo15', 'Schreibtisch', 'LED1733G7', 'IKEA', [light(false), linkquality], { state: 'ON', brightness: 254, color_temp: 180 }],
+  ['0xdemo16', 'Fernseher', 'ZNCZ12LM', 'Aqara', ...plug('ON', 86)],
+  ['0xdemo17', 'Waschmaschine', 'SP 120', 'innr', ...plug('ON', 1850)],
+  ['0xdemo18', 'Monitor', 'E1603', 'IKEA', ...plug('ON', 34)],
+  ['0xdemo19', 'Fenster Schlafzimmer', 'MCCGQ11LM', 'Aqara', ...contact(false, 95)],
+  ['0xdemo20', 'Balkontür', 'MCCGQ11LM', 'Aqara', ...contact(true, 72)],
+  ['0xdemo21', 'Fenster Bad', 'SNZB-04', 'SONOFF', ...contact(true, 88)],
+  ['0xdemo22', 'Heizung Schlafzimmer', 'TRVZB', 'SONOFF', ...trv(18, 18.5, 'auto')],
+  ['0xdemo23', 'Heizung Bad', 'TRVZB', 'SONOFF', ...trv(23, 21.8)],
+  ['0xdemo24', 'Wohnzimmer Klima', 'WSDCGQ11LM', 'Aqara', [num('temperature', 'Temperature', '°C'), num('humidity', 'Humidity', '%'), battery], { temperature: 21.9, humidity: 46, battery: 82 }],
+  ['0xdemo25', 'Balkon', 'WSDCGQ11LM', 'Aqara', [num('temperature', 'Temperature', '°C'), num('humidity', 'Humidity', '%'), battery], { temperature: 4.3, humidity: 81, battery: 55 }],
+  ['0xdemo26', 'Wassermelder Waschmaschine', 'SJCGQ11LM', 'Aqara', [bin('water_leak', 'Water leak'), battery], { water_leak: false, battery: 93 }],
+  ['0xdemo27', 'Rauchmelder Flur', 'JTYJ-GD-01LM/BW', 'Aqara', [bin('smoke', 'Smoke'), battery], { smoke: false, battery: 100 }],
+  ['0xdemo28', 'Rollladen Wohnzimmer', 'TS130F', 'Tuya', [{
+    type: 'cover',
+    features: [
+      { type: 'enum', property: 'state', name: 'state', label: 'State', access: 3, values: ['OPEN', 'CLOSE', 'STOP'] },
+      { type: 'numeric', property: 'position', name: 'position', label: 'Position', access: 7, unit: '%', value_min: 0, value_max: 100 },
+    ],
+  }], { position: 40 }],
+  ['0xdemo29', 'Schlafzimmer Bewegung', 'SNZB-03', 'SONOFF', [bin('occupancy', 'Occupancy'), battery], { occupancy: false, battery: 47 }],
+);
+
 export function createDemoAdapter() {
   const events = new EventEmitter();
   const bridge = { online: true, connected: true, permitJoinUntil: null, version: 'demo' };
