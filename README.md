@@ -27,6 +27,10 @@ fürs Handy. Läuft komplett lokal mit Docker, ohne Cloud und ohne Konto.
 
 ## Screenshots
 
+<details>
+<summary>Alle Screenshots anzeigen</summary>
+<br>
+
 *Mit erfundenen Demo-Geräten (`pnpm demo`).*
 
 | Geräte nach Raum | Thermostat | Szenen |
@@ -38,6 +42,8 @@ fürs Handy. Läuft komplett lokal mit Docker, ohne Cloud und ohne Konto.
 Am Computer mit Seitenleiste:
 
 <img src="docs/screenshots/09-desktop.png" alt="Startseite am Computer">
+
+</details>
 
 ## Aufbau
 
