@@ -99,8 +99,9 @@ function App() {
       </nav>
       <main class="content">
         {STATIC_DEMO && path === '/' && (
-          <div class="banner demo-banner">
-            Demo mit erfundenen Geräten – alles läuft nur in deinem Browser. <a href="https://github.com/malte9799/homeassist">Code &amp; Anleitung</a>
+          <div class="offline-banner demo-banner">
+            <Icon name="info" size={18} />
+            <span>Demo mit erfundenen Geräten – alles läuft nur in deinem Browser. <a href="https://github.com/malte9799/homeassist">Code &amp; Anleitung</a></span>
           </div>
         )}
         {status === 'offline' && <div class="offline-banner"><span class="spinner" /> Keine Verbindung zum Server – versuche es erneut …</div>}
