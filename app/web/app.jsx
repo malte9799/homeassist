@@ -98,7 +98,7 @@ function App() {
         ))}
       </nav>
       <main class="content">
-        {STATIC_DEMO && path === '/' && (
+        {STATIC_DEMO && (
           <div class="offline-banner demo-banner">
             <Icon name="info" size={18} />
             <span>Demo mit erfundenen Geräten – alles läuft nur in deinem Browser. <a href="https://github.com/malte9799/homeassist">Code &amp; Anleitung</a></span>

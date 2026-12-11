@@ -466,7 +466,8 @@ button.row:active { background: var(--surface-2); }
 }
 
 /* Online-Demo */
-/* Gleiche Optik wie der Verbindungs-Hinweis, aber nicht angeheftet */
-.demo-banner { position: static; margin-bottom: 16px; }
+/* Gleiche Optik wie der Verbindungs-Hinweis, auf jeder Seite oben angeheftet */
+.demo-banner { margin-bottom: 16px; }
+@media (min-width: 900px) { .demo-banner { margin-top: -20px; top: 12px; } }
 .demo-banner > svg { flex: none; color: var(--accent); }
 .demo-banner a { color: var(--accent); font-weight: 600; white-space: nowrap; }
