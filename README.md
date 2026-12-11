@@ -194,6 +194,16 @@ Zigbee-Geräte werden generisch aus ihren „exposes“ aufgebaut (`app/server/e
 Andere Quellen (WLAN-Geräte, Medien) kommen als weiterer Adapter mit derselben Schnittstelle
 wie `app/server/z2m.js` dazu.
 
+## Lizenz
+
+© 2026 [malte9799](https://github.com/malte9799) – veröffentlicht unter
+[CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/deed.de) (Namensnennung – Nicht kommerziell).
+Volltext in [`LICENSE`](LICENSE).
+
+Du darfst das Projekt nutzen, teilen und verändern, solange du den Urheber nennst, auf die Lizenz
+verweist und es **nicht kommerziell** verwendest.
+
 ## Danksagung
 
-App-Symbol: „Potted Plant“ aus [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji) (MIT-Lizenz).
+App-Symbol: „Potted Plant“ aus [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji) (MIT-Lizenz);
+dafür gilt weiter deren Lizenz.
