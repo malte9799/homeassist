@@ -84,12 +84,18 @@ DEFS.push(
   ['0xdemo29', 'Schlafzimmer Bewegung', 'SNZB-03', 'SONOFF', [bin('occupancy', 'Occupancy'), battery], { occupancy: false, battery: 47 }],
 );
 
-export function createDemoAdapter() {
+/**
+ * @param {object} [options]
+ * @param {Record<string, { name?: string, state?: object }>} [options.saved] gespeicherte Namen/Zustände (Online-Demo)
+ */
+export function createDemoAdapter({ saved = {} } = {}) {
   const events = new EventEmitter();
   const bridge = { online: true, connected: true, permitJoinUntil: null, version: 'demo' };
-  const byId = new Map(DEFS.map(([ieee, name, model, vendor, exposes, state]) => {
+  const byId = new Map(DEFS.map(([ieee, defaultName, model, vendor, exposes, state]) => {
+    const id = `demo:${ieee}`;
     const features = flattenExposes(exposes);
-    return [`demo:${ieee}`, { id: `demo:${ieee}`, name, model, vendor, description: '', kind: deviceKind(features), features, power: null, interviewing: false, state, available: true, lastSeen: Date.now() }];
+    const name = saved[id]?.name ?? defaultName;
+    return [id, { id, name, model, vendor, description: '', kind: deviceKind(features), features, power: null, interviewing: false, state: { ...state, ...saved[id]?.state }, available: true, lastSeen: Date.now() }];
   }));
 
   function update(id, patch) {
@@ -106,7 +112,7 @@ export function createDemoAdapter() {
     update(bath.id, { temperature: Math.round((bath.state.temperature + (Math.random() - 0.5) * 0.4) * 10) / 10 });
     if (Math.random() < 0.15) update('demo:0xdemo05', { occupancy: !byId.get('demo:0xdemo05').state.occupancy });
   }, 15_000);
-  timer.unref();
+  timer.unref?.(); // im Browser gibt es kein unref
 
   return {
     events,

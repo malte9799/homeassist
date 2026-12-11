@@ -12,7 +12,9 @@
     "build": "vite build",
     "start": "node server/main.js",
     "icons": "python3 -I scripts/make-icons.py",
-    "test": "TZ=Europe/Berlin node --test"
+    "test": "TZ=Europe/Berlin node --test",
+    "build:pages": "vite build --mode pages --base=/homeassist/ && cp dist-pages/index.html dist-pages/404.html && touch dist-pages/.nojekyll",
+    "pages": "sh scripts/publish-pages.sh"
   },
   "dependencies": {
     "mqtt": "^5.17.0",

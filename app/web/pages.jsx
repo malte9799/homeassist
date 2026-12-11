@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { deviceIcon, openDevice, TileGrid } from './devices.jsx';
 import { Icon, ROOM_ICONS, SCENE_ICONS } from './icons.jsx';
 import { describeSet, isAlert, isOn, KIND, MODE, relativeTime, summary, toggleFeature, xyToHex } from './labels.js';
-import { act, api, setState, toast, useStore } from './store.js';
+import { act, api, resetDemo, setState, STATIC_DEMO, toast, useStore } from './store.js';
 import { Empty, Field, IconPicker, List, navigate, Page, Row, Section, Segmented, Sheet, useConfirm } from './ui.jsx';
 
 const visible = (devices) => devices.filter((d) => !d.hidden);
@@ -191,6 +191,7 @@ export function MorePage() {
         <List>
           <Row icon="gear" title="Einstellungen" onClick={() => navigate('/mehr/einstellungen')} />
           <Row icon="info" title="Zigbee" value={bridge.demo ? 'Demo' : bridge.connected && bridge.online ? 'verbunden' : 'getrennt'} subtitle={bridge.version ? `Zigbee2MQTT ${bridge.version}` : undefined} />
+          {STATIC_DEMO && <Row icon="back" title="Demo zurücksetzen" subtitle="Beispiel-Zuhause wiederherstellen" onClick={resetDemo} />}
           {session?.required && <Row icon="logout" title="Abmelden" onClick={logout} chevron={false} />}
         </List>
       </Section>

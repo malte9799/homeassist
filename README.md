@@ -4,6 +4,9 @@ Eine schlanke Smart-Home-Oberfläche für Zigbee-Geräte über [Zigbee2MQTT](htt
 Geräte, Räume, Szenen und Automationen (Wenn → Nur wenn → Dann), als installierbare Web-App (PWA)
 fürs Handy. Läuft komplett lokal mit Docker, ohne Cloud und ohne Konto.
 
+**[▶ Live-Demo ausprobieren](https://malte9799.github.io/homeassist/)** – mit erfundenen Geräten,
+läuft komplett in deinem Browser (Änderungen bleiben nur bei dir).
+
 <p align="center">
   <img src="docs/screenshots/01-zuhause.png" width="250" alt="Startseite mit Modus, Szenen und Favoriten">
   <img src="docs/screenshots/03-lampe.png" width="250" alt="Lampe mit Helligkeit, Lichtfarbe und Farbe">
@@ -165,7 +168,21 @@ pnpm test
 pnpm dev        # Demo-Server + Vite mit Hot Reload: http://localhost:5173
 ```
 
-`pnpm build && pnpm demo` startet die gebaute App mit Demo-Geräten unter http://localhost:3000.
+`pnpm build && pnpm demo` startet die gebaute App mit Demo-Geräten und Beispiel-Zuhause unter http://localhost:3000.
+
+### Online-Demo (GitHub Pages)
+
+Die Demo braucht keinen Server: Derselbe Kern wie auf dem Server (`app/server/core.js`) läuft
+dann im Browser, mit den Demo-Geräten und dem Beispiel-Zuhause aus `app/server/demo-home.js`.
+Daten liegen im `localStorage`, „Mehr → Demo zurücksetzen“ stellt den Anfang wieder her.
+
+```sh
+cd app
+pnpm pages      # baut die Demo und legt sie in den Branch gh-pages
+```
+
+Der Branch `gh-pages` enthält nur die gebauten Dateien; `main` bleibt frei davon.
+Die Demo aktualisiert sich nur, wenn `pnpm pages` läuft.
 
 ### Neue Gerätearten
 

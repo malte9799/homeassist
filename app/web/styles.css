@@ -464,3 +464,7 @@ button.row:active { background: var(--surface-2); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+/* Online-Demo */
+.demo-banner { margin-bottom: 16px; }
+.demo-banner a { color: var(--accent); font-weight: 600; white-space: nowrap; }

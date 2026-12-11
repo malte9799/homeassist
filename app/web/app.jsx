@@ -4,8 +4,8 @@ import { AutomationEditor, AutomationsPage } from './automations.jsx';
 import { DeviceSheet, PairingSheet } from './devices.jsx';
 import { Icon } from './icons.jsx';
 import { ActivityPage, DevicesPage, HomePage, MorePage, RoomsPage, ScenesPage, SettingsPage } from './pages.jsx';
-import { api, connect, setState, useStore } from './store.js';
-import { navigate, useRoute } from './ui.jsx';
+import { api, connect, setState, STATIC_DEMO, useStore } from './store.js';
+import { asset, navigate, useRoute } from './ui.jsx';
 import './styles.css';
 
 const TABS = [
@@ -50,7 +50,7 @@ function Login() {
   }
   return (
     <form class="login" onSubmit={submit}>
-      <img src="/icons/plant.png" alt="" width="72" height="72" />
+      <img src={asset('icons/plant.png')} alt="" width="72" height="72" />
       <h1>Zuhause</h1>
       <input class="input" type="password" autoComplete="current-password" placeholder="Passwort" value={password} onInput={(e) => setPassword(e.currentTarget.value)} autoFocus />
       {error && <p class="error-text">{error}</p>}
@@ -77,15 +77,15 @@ function App() {
   }, []);
 
   if (status === 'login') return <Login />;
-  if (status === 'connecting') return <div class="splash"><img src="/icons/plant.png" alt="" width="64" height="64" /></div>;
+  if (status === 'connecting') return <div class="splash"><img src={asset('icons/plant.png')} alt="" width="64" height="64" /></div>;
 
   const tab = TABS.slice(1).find((t) => path.startsWith(t.path))?.path ?? '/';
   return (
     <div class="app">
       <nav class="tabbar" aria-label="Hauptnavigation">
-        <div class="brand"><img src="/icons/plant.png" alt="" width="28" height="28" /> Zuhause</div>
+        <div class="brand"><img src={asset('icons/plant.png')} alt="" width="28" height="28" /> Zuhause</div>
         {TABS.map((t) => (
-          <a href={t.path} class={tab === t.path ? 'active' : ''} aria-current={tab === t.path ? 'page' : undefined} onClick={(e) => {
+          <a href={asset(t.path.slice(1))} class={tab === t.path ? 'active' : ''} aria-current={tab === t.path ? 'page' : undefined} onClick={(e) => {
             e.preventDefault();
             navigate(t.path);
           }}>
@@ -98,6 +98,11 @@ function App() {
         ))}
       </nav>
       <main class="content">
+        {STATIC_DEMO && path === '/' && (
+          <div class="banner demo-banner">
+            Demo mit erfundenen Geräten – alles läuft nur in deinem Browser. <a href="https://github.com/malte9799/homeassist">Code &amp; Anleitung</a>
+          </div>
+        )}
         {status === 'offline' && <div class="offline-banner"><span class="spinner" /> Keine Verbindung zum Server – versuche es erneut …</div>}
         {route(path)}
       </main>
@@ -110,6 +115,7 @@ function App() {
 
 render(<App />, document.getElementById('app'));
 
-if ('serviceWorker' in navigator && import.meta.env.PROD && window.isSecureContext) {
+// Die Online-Demo braucht keinen Offline-Speicher (und soll Besuchern nichts dauerhaft cachen).
+if ('serviceWorker' in navigator && import.meta.env.PROD && window.isSecureContext && !STATIC_DEMO) {
   navigator.serviceWorker.register('/sw.js').catch(() => {});
 }

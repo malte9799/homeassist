@@ -6,11 +6,16 @@ import { DAY_SHORT } from './labels.js';
 // --- Navigation ohne Bibliothek ---
 
 const routeListeners = new Set();
+/** Unterordner, in dem die App liegt (Online-Demo: /homeassist), sonst leer. */
+const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
+const currentPath = () => (location.pathname.startsWith(BASE) ? location.pathname.slice(BASE.length) : location.pathname) || '/';
+/** Datei aus public/ (z. B. Symbole), auch im Unterordner. */
+export const asset = (file) => `${import.meta.env.BASE_URL}${file}`;
 /** Wie viele Schritte man innerhalb der App zurückgehen kann. */
 let depth = 0;
 export function navigate(path, { replace = false } = {}) {
-  if (path === location.pathname) return;
-  history[replace ? 'replaceState' : 'pushState'](null, '', path);
+  if (path === currentPath()) return;
+  history[replace ? 'replaceState' : 'pushState'](null, '', BASE + path);
   if (!replace) depth += 1;
   for (const l of routeListeners) l();
   window.scrollTo(0, 0);
@@ -20,9 +25,9 @@ window.addEventListener('popstate', () => {
   routeListeners.forEach((l) => l());
 });
 export function useRoute() {
-  const [path, setPath] = useState(location.pathname);
+  const [path, setPath] = useState(currentPath);
   useEffect(() => {
-    const l = () => setPath(location.pathname);
+    const l = () => setPath(currentPath());
     routeListeners.add(l);
     return () => routeListeners.delete(l);
   }, []);

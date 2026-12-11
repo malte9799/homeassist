@@ -39,7 +39,21 @@ export function toast(text, kind = 'info') {
   toastTimer = setTimeout(() => setState({ toast: null }), 3500);
 }
 
+/** Online-Demo ohne Server (GitHub Pages): der Kern läuft im Browser. */
+export const STATIC_DEMO = import.meta.env.VITE_STATIC_DEMO === '1';
+let demoBackend = null;
+function demo() {
+  demoBackend ??= import('./demo/backend.js').then((m) => m.startDemo(handleMessage));
+  return demoBackend;
+}
+/** Online-Demo auf das Beispiel-Zuhause zurücksetzen. */
+export const resetDemo = () => demo().then((d) => d.reset());
+
 export async function api(method, path, body) {
+  if (STATIC_DEMO) {
+    if (path === '/session') return { authenticated: true, required: false };
+    return (await demo()).request(method, path, body);
+  }
   // Der Server nimmt schreibende Anfragen nur als JSON an (Schutz vor fremden Seiten).
   if (body === undefined && method !== 'GET') body = {};
   const res = await fetch(`/api${path}`, {
@@ -78,7 +92,37 @@ let ws = null;
 let retry = 0;
 let retryTimer = null;
 
+function handleMessage(msg) {
+  switch (msg.type) {
+    case 'snapshot':
+      setState({ status: 'online', devices: msg.devices, config: msg.config, runs: localRuns(msg.runs), bridge: msg.bridge, log: msg.log });
+      break;
+    case 'device':
+      setState((s) => ({ devices: s.devices.some((d) => d.id === msg.device.id) ? s.devices.map((d) => (d.id === msg.device.id ? msg.device : d)) : [...s.devices, msg.device] }));
+      break;
+    case 'devices':
+      setState({ devices: msg.devices });
+      break;
+    case 'config':
+      setState({ config: msg.config });
+      break;
+    case 'runs':
+      setState({ runs: localRuns(msg.runs) });
+      break;
+    case 'bridge':
+      setState({ bridge: msg.bridge });
+      break;
+    case 'log':
+      setState((s) => ({ log: [...s.log.slice(-199), msg.entry] }));
+      break;
+  }
+}
+
 export function connect() {
+  if (STATIC_DEMO) {
+    demo().then((d) => handleMessage(d.snapshot()));
+    return;
+  }
   clearTimeout(retryTimer);
   if (ws && ws.readyState <= 1) return;
   const proto = location.protocol === 'https:' ? 'wss' : 'ws';
@@ -86,32 +130,7 @@ export function connect() {
   ws.onopen = () => {
     retry = 0;
   };
-  ws.onmessage = (event) => {
-    const msg = JSON.parse(event.data);
-    switch (msg.type) {
-      case 'snapshot':
-        setState({ status: 'online', devices: msg.devices, config: msg.config, runs: localRuns(msg.runs), bridge: msg.bridge, log: msg.log });
-        break;
-      case 'device':
-        setState((s) => ({ devices: s.devices.some((d) => d.id === msg.device.id) ? s.devices.map((d) => (d.id === msg.device.id ? msg.device : d)) : [...s.devices, msg.device] }));
-        break;
-      case 'devices':
-        setState({ devices: msg.devices });
-        break;
-      case 'config':
-        setState({ config: msg.config });
-        break;
-      case 'runs':
-        setState({ runs: localRuns(msg.runs) });
-        break;
-      case 'bridge':
-        setState({ bridge: msg.bridge });
-        break;
-      case 'log':
-        setState((s) => ({ log: [...s.log.slice(-199), msg.entry] }));
-        break;
-    }
-  };
+  ws.onmessage = (event) => handleMessage(JSON.parse(event.data));
   ws.onclose = async () => {
     ws = null;
     // Abgelaufene Anmeldung von Netzwerkproblemen unterscheiden.
@@ -129,7 +148,7 @@ export function connect() {
 
 // Handy aus dem Standby: sofort neu verbinden statt auf den Timer zu warten.
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && state.status !== 'login') {
+  if (document.visibilityState === 'visible' && state.status !== 'login' && !STATIC_DEMO) {
     retry = 0;
     connect();
   }
